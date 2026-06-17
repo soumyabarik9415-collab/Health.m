@@ -1,0 +1,1087 @@
+
+import { useState, useEffect, useCallback } from "react";
+
+// ─── CONSTANTS ───────────────────────────────────────────────────────────────
+
+const DAILY_TARGETS = { kcal: 3250, protein: 153, carbs: 360, fat: 82 };
+const USER_WEIGHT = 62;
+
+const MEAL_PLAN_180 = (() => {
+  const breakfasts = [
+    { name: "Greek yogurt bowl + 3 eggs + banana", kcal: 630, p: 42, c: 58, f: 20 },
+    { name: "Oatmeal with milk + peanut butter + banana", kcal: 580, p: 22, c: 78, f: 18 },
+    { name: "Paneer paratha + curd + fruit", kcal: 650, p: 28, c: 72, f: 24 },
+    { name: "Protein smoothie bowl + boiled eggs", kcal: 620, p: 38, c: 65, f: 18 },
+    { name: "Aloo paratha with ghee + lassi", kcal: 700, p: 18, c: 88, f: 26 },
+    { name: "Bread omelette (3 eggs) + milk", kcal: 590, p: 34, c: 52, f: 24 },
+    { name: "Dalia with milk + almonds + banana", kcal: 560, p: 20, c: 80, f: 16 },
+    { name: "Moong dal chilla + curd + fruit", kcal: 610, p: 30, c: 70, f: 16 },
+    { name: "Besan cheela + boiled eggs + milk", kcal: 640, p: 36, c: 62, f: 22 },
+    { name: "Poha + boiled eggs (3) + banana", kcal: 600, p: 32, c: 74, f: 14 },
+    { name: "Idli (4) + sambar + boiled eggs", kcal: 580, p: 28, c: 80, f: 12 },
+    { name: "Upma + Greek yogurt + nuts", kcal: 570, p: 22, c: 76, f: 16 },
+    { name: "Egg bhurji (3 eggs) + 2 roti + milk", kcal: 660, p: 38, c: 62, f: 26 },
+    { name: "Overnight oats (milk+chia+PB) + banana", kcal: 620, p: 28, c: 82, f: 18 },
+    { name: "Quinoa porridge + eggs + fruit", kcal: 640, p: 34, c: 72, f: 18 },
+    { name: "Stuffed paratha (paneer) + lassi", kcal: 700, p: 32, c: 80, f: 26 },
+    { name: "Dosa (2) + sambar + curd + eggs", kcal: 620, p: 28, c: 84, f: 14 },
+    { name: "Muesli with whole milk + banana + almonds", kcal: 590, p: 20, c: 86, f: 16 },
+  ];
+  const midmornings = [
+    { name: "Mixed nuts + banana + whole milk", kcal: 420, p: 14, c: 38, f: 18 },
+    { name: "Banana shake + handful almonds", kcal: 410, p: 16, c: 44, f: 14 },
+    { name: "Greek yogurt + granola + honey", kcal: 400, p: 18, c: 52, f: 10 },
+    { name: "Boiled eggs (2) + apple + milk", kcal: 390, p: 18, c: 36, f: 14 },
+    { name: "Dates (5) + walnuts + milk", kcal: 430, p: 14, c: 56, f: 16 },
+    { name: "Peanut butter on banana + milk", kcal: 440, p: 16, c: 50, f: 16 },
+    { name: "Sprouts chaat + lassi", kcal: 380, p: 18, c: 48, f: 8 },
+    { name: "Paneer cubes (100g) + fruit", kcal: 400, p: 22, c: 16, f: 22 },
+    { name: "Roasted chana + milk", kcal: 390, p: 20, c: 46, f: 10 },
+    { name: "Smoothie (milk+oats+PB+banana)", kcal: 480, p: 20, c: 62, f: 16 },
+  ];
+  const lunches = [
+    { name: "Rice + dal + paneer curry + sabzi", kcal: 820, p: 38, c: 110, f: 18 },
+    { name: "Chicken biryani + raita", kcal: 850, p: 44, c: 108, f: 22 },
+    { name: "Rajma chawal + salad", kcal: 780, p: 32, c: 118, f: 14 },
+    { name: "Chole bhature + lassi", kcal: 900, p: 28, c: 130, f: 28 },
+    { name: "Dal makhani + 3 roti + rice", kcal: 840, p: 30, c: 122, f: 22 },
+    { name: "Egg curry + rice + roti", kcal: 800, p: 40, c: 105, f: 20 },
+    { name: "Paneer bhurji + roti + dal soup", kcal: 760, p: 36, c: 95, f: 24 },
+    { name: "Chicken curry + rice + roti + salad", kcal: 880, p: 50, c: 108, f: 22 },
+    { name: "Fish curry + rice + sabzi", kcal: 820, p: 48, c: 98, f: 18 },
+    { name: "Soya chunks curry + rice + roti", kcal: 800, p: 42, c: 110, f: 16 },
+    { name: "Mutton keema + roti + dal", kcal: 860, p: 48, c: 95, f: 28 },
+    { name: "Chana masala + rice + curd", kcal: 790, p: 30, c: 122, f: 16 },
+    { name: "Paneer butter masala + naan + salad", kcal: 870, p: 34, c: 112, f: 28 },
+    { name: "Egg biryani + raita", kcal: 830, p: 38, c: 110, f: 20 },
+    { name: "Dal tadka + rice + sabzi + curd", kcal: 770, p: 28, c: 118, f: 14 },
+    { name: "Mixed veg + paneer + roti + rice", kcal: 810, p: 36, c: 108, f: 20 },
+    { name: "Chicken pulao + raita + salad", kcal: 840, p: 46, c: 100, f: 22 },
+    { name: "Aloo gobi + dal + 3 roti + rice", kcal: 780, p: 26, c: 124, f: 16 },
+  ];
+  const snacks = [
+    { name: "Peanut butter bread + banana", kcal: 470, p: 16, c: 66, f: 16 },
+    { name: "Mixed nuts + dates + milk", kcal: 420, p: 14, c: 38, f: 18 },
+    { name: "Boiled eggs (2) + fruit", kcal: 320, p: 18, c: 28, f: 12 },
+    { name: "Sprouts chaat + lassi", kcal: 380, p: 18, c: 54, f: 8 },
+    { name: "Banana shake (whole milk)", kcal: 450, p: 16, c: 68, f: 12 },
+    { name: "Paneer cubes + nuts", kcal: 400, p: 22, c: 12, f: 26 },
+    { name: "Granola bar + Greek yogurt", kcal: 380, p: 18, c: 52, f: 10 },
+    { name: "Roasted chana + milk", kcal: 360, p: 20, c: 44, f: 8 },
+    { name: "Sweet potato chaat + curd", kcal: 390, p: 12, c: 68, f: 6 },
+    { name: "Makhana (fox nuts) + milk", kcal: 370, p: 14, c: 60, f: 8 },
+    { name: "Egg white omelette + toast", kcal: 350, p: 24, c: 36, f: 8 },
+    { name: "Cottage cheese + honey + walnuts", kcal: 420, p: 24, c: 28, f: 20 },
+    { name: "Dates + almond butter + milk", kcal: 440, p: 14, c: 52, f: 18 },
+    { name: "Hummus + roti pieces + veggies", kcal: 400, p: 14, c: 52, f: 14 },
+  ];
+  const dinners = [
+    { name: "Grilled chicken 200g + 2 roti + salad", kcal: 720, p: 55, c: 72, f: 8 },
+    { name: "Fish curry + rice + sabzi", kcal: 700, p: 48, c: 78, f: 16 },
+    { name: "Paneer tikka + dal + roti", kcal: 750, p: 42, c: 80, f: 22 },
+    { name: "Chicken stir fry + rice + veggies", kcal: 680, p: 50, c: 70, f: 14 },
+    { name: "Egg fried rice + soup", kcal: 640, p: 32, c: 85, f: 16 },
+    { name: "Mutton curry + 2 roti + salad", kcal: 800, p: 52, c: 68, f: 28 },
+    { name: "Soya chunks masala + rice + roti", kcal: 700, p: 44, c: 88, f: 14 },
+    { name: "Baked chicken 200g + sweet potato + salad", kcal: 690, p: 54, c: 68, f: 12 },
+    { name: "Chicken keema + roti + dal", kcal: 740, p: 52, c: 72, f: 20 },
+    { name: "Grilled fish 200g + rice + sabzi", kcal: 680, p: 50, c: 74, f: 12 },
+    { name: "Egg bhurji + roti + dal soup", kcal: 650, p: 36, c: 76, f: 20 },
+    { name: "Paneer curry + brown rice + roti", kcal: 760, p: 38, c: 84, f: 24 },
+    { name: "Chicken soup + roti + boiled eggs", kcal: 640, p: 52, c: 58, f: 16 },
+    { name: "Mixed dal + rice + grilled chicken", kcal: 780, p: 56, c: 80, f: 14 },
+    { name: "Palak paneer + roti + curd", kcal: 720, p: 36, c: 78, f: 24 },
+    { name: "Chicken tikka + roti + salad", kcal: 700, p: 54, c: 64, f: 16 },
+    { name: "Rajma + rice + grilled paneer", kcal: 770, p: 40, c: 96, f: 18 },
+    { name: "Prawn curry + rice + sabzi", kcal: 680, p: 48, c: 76, f: 14 },
+  ];
+  const beds = [
+    { name: "Whole milk 1.5 glass + almonds", kcal: 280, p: 14, c: 18, f: 14 },
+    { name: "Paneer + honey + milk", kcal: 300, p: 18, c: 22, f: 12 },
+    { name: "Casein shake + almonds", kcal: 260, p: 22, c: 16, f: 10 },
+    { name: "Curd + banana + nuts", kcal: 310, p: 14, c: 36, f: 12 },
+    { name: "Warm milk + oats + peanut butter", kcal: 320, p: 16, c: 32, f: 14 },
+    { name: "Greek yogurt + walnuts + honey", kcal: 290, p: 16, c: 24, f: 14 },
+  ];
+  const plan = [];
+  for (let i = 0; i < 180; i++) {
+    plan.push({
+      day: i + 1,
+      breakfast: breakfasts[i % breakfasts.length],
+      midmorning: midmornings[i % midmornings.length],
+      lunch: lunches[i % lunches.length],
+      snack: snacks[i % snacks.length],
+      dinner: dinners[i % dinners.length],
+      bed: beds[i % beds.length],
+    });
+  }
+  return plan;
+})();
+
+const WORKOUT_DAYS = [
+  {
+    day: "Monday", focus: "Chest & Triceps", color: "#e85d26",
+    gym: [
+      { name: "Flat Bench Press", sets: "4 × 10", rest: "90s", kcal: 40 },
+      { name: "Incline Dumbbell Press", sets: "4 × 12", rest: "75s", kcal: 35 },
+      { name: "Cable Chest Fly", sets: "3 × 15", rest: "60s", kcal: 28 },
+      { name: "Tricep Pushdown (Cable)", sets: "4 × 15", rest: "60s", kcal: 30 },
+      { name: "Overhead Tricep Extension", sets: "3 × 12", rest: "60s", kcal: 25 },
+      { name: "Chest Dips", sets: "3 × 12", rest: "75s", kcal: 32 },
+    ],
+    home: [
+      { name: "Wide Push-ups", sets: "4 × 20", rest: "60s", kcal: 28 },
+      { name: "Diamond Push-ups", sets: "4 × 15", rest: "60s", kcal: 25 },
+      { name: "Decline Push-ups", sets: "4 × 12", rest: "60s", kcal: 24 },
+      { name: "Tricep Chair Dips", sets: "4 × 15", rest: "60s", kcal: 22 },
+      { name: "Explosive Push-ups", sets: "3 × 10", rest: "90s", kcal: 30 },
+    ],
+    abs: [
+      { name: "Plank", sets: "3 × 60s", kcal: 15 },
+      { name: "Crunches", sets: "3 × 25", kcal: 12 },
+      { name: "Leg Raises", sets: "3 × 15", kcal: 12 },
+      { name: "Bicycle Crunches", sets: "3 × 20", kcal: 14 },
+      { name: "Mountain Climbers", sets: "3 × 30s", kcal: 18 },
+    ],
+  },
+  {
+    day: "Tuesday", focus: "Back & Biceps", color: "#2563eb",
+    gym: [
+      { name: "Lat Pulldown", sets: "4 × 12", rest: "75s", kcal: 38 },
+      { name: "Seated Cable Row", sets: "4 × 12", rest: "75s", kcal: 35 },
+      { name: "Barbell Row", sets: "4 × 10", rest: "90s", kcal: 42 },
+      { name: "Dumbbell Bicep Curl", sets: "4 × 15", rest: "60s", kcal: 28 },
+      { name: "Hammer Curl", sets: "3 × 15", rest: "60s", kcal: 25 },
+      { name: "Face Pulls (Cable)", sets: "3 × 15", rest: "60s", kcal: 22 },
+    ],
+    home: [
+      { name: "Pull-ups", sets: "5 × max", rest: "90s", kcal: 45 },
+      { name: "Inverted Rows (table)", sets: "4 × 15", rest: "60s", kcal: 32 },
+      { name: "Superman Holds", sets: "4 × 12", rest: "45s", kcal: 20 },
+      { name: "Towel Bicep Curls", sets: "4 × 15", rest: "60s", kcal: 22 },
+      { name: "Chin-ups", sets: "3 × max", rest: "90s", kcal: 38 },
+    ],
+    abs: [
+      { name: "Plank", sets: "3 × 60s", kcal: 15 },
+      { name: "Dead Bug", sets: "3 × 10 each", kcal: 12 },
+      { name: "Hollow Hold", sets: "3 × 30s", kcal: 14 },
+      { name: "Leg Raises", sets: "3 × 15", kcal: 12 },
+      { name: "Mountain Climbers", sets: "3 × 30s", kcal: 18 },
+    ],
+  },
+  {
+    day: "Wednesday", focus: "Legs & Glutes", color: "#16a34a",
+    gym: [
+      { name: "Barbell Squat", sets: "4 × 10", rest: "120s", kcal: 55 },
+      { name: "Leg Press", sets: "4 × 15", rest: "90s", kcal: 48 },
+      { name: "Romanian Deadlift", sets: "4 × 12", rest: "90s", kcal: 50 },
+      { name: "Leg Curl (Machine)", sets: "3 × 15", rest: "60s", kcal: 30 },
+      { name: "Calf Raises (Smith Machine)", sets: "4 × 20", rest: "45s", kcal: 22 },
+      { name: "Hip Thrust (Barbell)", sets: "4 × 12", rest: "75s", kcal: 38 },
+    ],
+    home: [
+      { name: "Bulgarian Split Squat", sets: "4 × 12 each", rest: "75s", kcal: 42 },
+      { name: "Jump Squats", sets: "4 × 15", rest: "75s", kcal: 40 },
+      { name: "Glute Bridge", sets: "4 × 20", rest: "45s", kcal: 28 },
+      { name: "Wall Sit", sets: "3 × 60s", rest: "60s", kcal: 25 },
+      { name: "Calf Raises", sets: "4 × 25", rest: "45s", kcal: 18 },
+    ],
+    abs: [
+      { name: "Plank", sets: "3 × 60s", kcal: 15 },
+      { name: "Crunches", sets: "3 × 25", kcal: 12 },
+      { name: "Bicycle Crunches", sets: "3 × 20", kcal: 14 },
+      { name: "Leg Raises", sets: "3 × 15", kcal: 12 },
+      { name: "Side Plank", sets: "3 × 30s each", kcal: 14 },
+    ],
+  },
+  {
+    day: "Thursday", focus: "Shoulders & Arms", color: "#9333ea",
+    gym: [
+      { name: "Overhead Press (Barbell)", sets: "4 × 10", rest: "90s", kcal: 42 },
+      { name: "Lateral Raises (Dumbbell)", sets: "4 × 15", rest: "60s", kcal: 28 },
+      { name: "Front Raises", sets: "3 × 15", rest: "60s", kcal: 25 },
+      { name: "EZ Bar Curl", sets: "4 × 12", rest: "60s", kcal: 28 },
+      { name: "Skull Crushers", sets: "4 × 12", rest: "60s", kcal: 28 },
+      { name: "Rear Delt Fly", sets: "3 × 15", rest: "60s", kcal: 22 },
+    ],
+    home: [
+      { name: "Pike Push-ups", sets: "5 × 15", rest: "60s", kcal: 30 },
+      { name: "Wall Handstand Push-ups", sets: "3 × 8", rest: "90s", kcal: 35 },
+      { name: "Water Bottle Lateral Raises", sets: "4 × 15", rest: "60s", kcal: 20 },
+      { name: "Diamond Push-ups", sets: "4 × 15", rest: "60s", kcal: 26 },
+      { name: "Towel Hammer Curls", sets: "4 × 12", rest: "60s", kcal: 22 },
+    ],
+    abs: [
+      { name: "Plank", sets: "3 × 60s", kcal: 15 },
+      { name: "Dead Bug", sets: "3 × 10 each", kcal: 12 },
+      { name: "Crunches", sets: "3 × 25", kcal: 12 },
+      { name: "Mountain Climbers", sets: "3 × 30s", kcal: 18 },
+      { name: "Hollow Hold", sets: "3 × 30s", kcal: 14 },
+    ],
+  },
+  {
+    day: "Friday", focus: "Full Body Power", color: "#dc2626",
+    gym: [
+      { name: "Deadlift", sets: "4 × 8", rest: "120s", kcal: 60 },
+      { name: "Pull-ups / Assisted", sets: "4 × 10", rest: "90s", kcal: 42 },
+      { name: "Dumbbell Shoulder Press", sets: "4 × 12", rest: "75s", kcal: 38 },
+      { name: "Goblet Squat", sets: "4 × 15", rest: "75s", kcal: 40 },
+      { name: "Cable Row", sets: "3 × 15", rest: "60s", kcal: 30 },
+      { name: "Farmer's Walk (Dumbbells)", sets: "3 × 40m", rest: "90s", kcal: 35 },
+    ],
+    home: [
+      { name: "Burpees", sets: "4 × 12", rest: "90s", kcal: 50 },
+      { name: "Push-up to Squat Jump", sets: "4 × 10", rest: "75s", kcal: 45 },
+      { name: "Pull-ups", sets: "4 × max", rest: "90s", kcal: 42 },
+      { name: "Pistol Squat (assisted)", sets: "3 × 5 each", rest: "90s", kcal: 38 },
+      { name: "Star Jumps", sets: "3 × 20", rest: "60s", kcal: 35 },
+    ],
+    abs: [
+      { name: "Plank", sets: "3 × 60s", kcal: 15 },
+      { name: "Crunches", sets: "3 × 25", kcal: 12 },
+      { name: "Leg Raises", sets: "3 × 15", kcal: 12 },
+      { name: "Bicycle Crunches", sets: "3 × 20", kcal: 14 },
+      { name: "Mountain Climbers", sets: "3 × 30s", kcal: 18 },
+    ],
+  },
+];
+
+const COMMON_FOODS = {
+  "oats": { kcal: 389, p: 17, c: 66, f: 7, unit: "100g" },
+  "banana": { kcal: 89, p: 1, c: 23, f: 0, unit: "1 medium" },
+  "chicken breast": { kcal: 165, p: 31, c: 0, f: 4, unit: "100g" },
+  "rice": { kcal: 130, p: 3, c: 28, f: 0, unit: "100g cooked" },
+  "roti": { kcal: 120, p: 3, c: 22, f: 3, unit: "1 piece" },
+  "dal": { kcal: 115, p: 9, c: 20, f: 1, unit: "100ml" },
+  "paneer": { kcal: 265, p: 18, c: 4, f: 20, unit: "100g" },
+  "egg": { kcal: 70, p: 6, c: 0, f: 5, unit: "1 whole" },
+  "milk": { kcal: 61, p: 3, c: 5, f: 3, unit: "100ml" },
+  "peanut butter": { kcal: 180, p: 8, c: 6, f: 16, unit: "2 tbsp" },
+  "greek yogurt": { kcal: 100, p: 10, c: 8, f: 2, unit: "100g" },
+  "granola": { kcal: 400, p: 10, c: 64, f: 14, unit: "100g" },
+  "almonds": { kcal: 170, p: 6, c: 6, f: 15, unit: "30g" },
+  "bread": { kcal: 80, p: 3, c: 15, f: 1, unit: "1 slice" },
+  "sweet potato": { kcal: 86, p: 2, c: 20, f: 0, unit: "100g" },
+  "rajma": { kcal: 127, p: 9, c: 23, f: 1, unit: "100g cooked" },
+  "fish": { kcal: 150, p: 28, c: 0, f: 4, unit: "100g" },
+  "soya chunks": { kcal: 145, p: 22, c: 14, f: 1, unit: "50g dry" },
+};
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+
+const today = () => new Date().toISOString().split("T")[0];
+const pct = (v, t) => Math.min(100, Math.round((v / t) * 100));
+
+function getRingPath(cx, cy, r, percent) {
+  const angle = (percent / 100) * 360;
+  const rad = (angle - 90) * (Math.PI / 180);
+  const x = cx + r * Math.cos(rad);
+  const y = cy + r * Math.sin(rad);
+  const largeArc = angle > 180 ? 1 : 0;
+  return `M ${cx} ${cy - r} A ${r} ${r} 0 ${largeArc} 1 ${x} ${y}`;
+}
+
+// ─── STORAGE ─────────────────────────────────────────────────────────────────
+
+async function loadData(key) {
+  try {
+    const r = await window.storage.get(key);
+    return r ? JSON.parse(r.value) : null;
+  } catch { return null; }
+}
+async function saveData(key, val) {
+  try { await window.storage.set(key, JSON.stringify(val)); } catch {}
+}
+
+// ─── COMPONENTS ──────────────────────────────────────────────────────────────
+
+function MacroRing({ value, target, color, label }) {
+  const p = pct(value, target);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+      <svg width={64} height={64}>
+        <circle cx={32} cy={32} r={26} fill="none" stroke="#1e2028" strokeWidth={6} />
+        {p > 0 && (
+          <path
+            d={getRingPath(32, 32, 26, p)}
+            fill="none"
+            stroke={color}
+            strokeWidth={6}
+            strokeLinecap="round"
+          />
+        )}
+        <text x={32} y={36} textAnchor="middle" fontSize={13} fontWeight={700} fill="#fff">{p}%</text>
+      </svg>
+      <div style={{ fontSize: 11, color: "#888", textAlign: "center" }}>{label}</div>
+      <div style={{ fontSize: 12, color: "#ccc", fontWeight: 600 }}>{value}<span style={{ color: "#555", fontSize: 10 }}>/{target}</span></div>
+    </div>
+  );
+}
+
+function Toast({ msg, onDone }) {
+  useEffect(() => { const t = setTimeout(onDone, 2500); return () => clearTimeout(t); }, []);
+  return (
+    <div style={{
+      position: "fixed", bottom: 24, left: "50%", transform: "translateX(-50%)",
+      background: "#6aff9e", color: "#0a0e12", padding: "10px 22px",
+      borderRadius: 999, fontWeight: 600, fontSize: 14, zIndex: 9999,
+      boxShadow: "0 4px 24px rgba(106,255,158,0.4)"
+    }}>{msg}</div>
+  );
+}
+
+// ─── TABS ─────────────────────────────────────────────────────────────────────
+
+const TABS = [
+  { id: "dashboard", label: "Dashboard", icon: "⚡" },
+  { id: "meal-plan", label: "Meal Plan", icon: "🍽" },
+  { id: "food-log", label: "Food Log", icon: "📝" },
+  { id: "fridge", label: "Fridge Chef", icon: "🧊" },
+  { id: "workout", label: "Workout", icon: "💪" },
+  { id: "report", label: "Today's Report", icon: "📊" },
+];
+
+// ─── MAIN APP ────────────────────────────────────────────────────────────────
+
+export default function App() {
+  const [tab, setTab] = useState("dashboard");
+  const [dayData, setDayData] = useState(null);
+  const [toast, setToast] = useState(null);
+  const [loaded, setLoaded] = useState(false);
+  const [dayNum, setDayNum] = useState(1);
+
+  const dateKey = today();
+
+  const defaultDay = () => ({
+    date: dateKey,
+    foodLog: [],
+    steps: 0,
+    workout: { mode: "gym", day: 0, checked: {}, absChecked: {} },
+    notes: "",
+  });
+
+  // Load day data
+  useEffect(() => {
+    (async () => {
+      const saved = await loadData(`day:${dateKey}`);
+      setDayData(saved || defaultDay());
+      setLoaded(true);
+    })();
+  }, [dateKey]);
+
+  // Calculate day number from first-use date stored in persistent storage
+  useEffect(() => {
+    (async () => {
+      try {
+        let startDate;
+        const stored = await window.storage.get("bulkos_start_date");
+        if (stored) {
+          startDate = stored.value;
+        } else {
+          startDate = dateKey;
+          await window.storage.set("bulkos_start_date", dateKey);
+        }
+        const start = new Date(startDate);
+        const now = new Date(dateKey);
+        const diff = Math.round((now - start) / 86400000) + 1;
+        setDayNum(Math.min(180, Math.max(1, diff)));
+      } catch {
+        setDayNum(1);
+      }
+    })();
+  }, [dateKey]);
+
+  const save = useCallback(async (newData) => {
+    setDayData(newData);
+    await saveData(`day:${dateKey}`, newData);
+  }, [dateKey]);
+
+  const showToast = (msg) => setToast(msg);
+
+  if (!loaded || !dayData) {
+    return (
+      <div style={{ background: "#0a0e12", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div style={{ color: "#6aff9e", fontSize: 18, fontWeight: 600 }}>Loading your data…</div>
+      </div>
+    );
+  }
+
+  const foodTotals = dayData.foodLog.reduce(
+    (acc, f) => ({ kcal: acc.kcal + f.kcal, p: acc.p + f.p, c: acc.c + f.c, fat: acc.fat + f.fat }),
+    { kcal: 0, p: 0, c: 0, fat: 0 }
+  );
+
+  const wDay = WORKOUT_DAYS[dayData.workout.day];
+  const exercises = dayData.workout.mode === "gym" ? wDay.gym : wDay.home;
+  const checkedExs = exercises.filter((_, i) => dayData.workout.checked[i]);
+  const checkedAbs = wDay.abs.filter((_, i) => dayData.workout.absChecked[i]);
+  const workoutKcal = [...checkedExs, ...checkedAbs].reduce((s, e) => s + e.kcal, 0);
+  const stepsKcal = Math.round(dayData.steps * 0.04);
+  const totalBurnt = workoutKcal + stepsKcal;
+
+  const netKcal = foodTotals.kcal - totalBurnt;
+
+  const todayPlan = MEAL_PLAN_180[(dayNum - 1) % 180];
+
+  const tabs_content = {
+    dashboard: <Dashboard dayData={dayData} save={save} foodTotals={foodTotals} totalBurnt={totalBurnt} netKcal={netKcal} dayNum={dayNum} showToast={showToast} />,
+    "meal-plan": <MealPlanTab dayNum={dayNum} plan={todayPlan} />,
+    "food-log": <FoodLogTab dayData={dayData} save={save} foodTotals={foodTotals} showToast={showToast} />,
+    "fridge": <FridgeChef showToast={showToast} />,
+    "workout": <WorkoutTab dayData={dayData} save={save} wDay={wDay} exercises={exercises} workoutKcal={workoutKcal} showToast={showToast} />,
+    "report": <ReportTab dayData={dayData} foodTotals={foodTotals} totalBurnt={totalBurnt} netKcal={netKcal} workoutKcal={workoutKcal} stepsKcal={stepsKcal} checkedExs={checkedExs} checkedAbs={checkedAbs} wDay={wDay} />,
+  };
+
+  return (
+    <div style={{ background: "#0a0e12", minHeight: "100vh", color: "#e0e0e0", fontFamily: "'Inter', system-ui, sans-serif", paddingBottom: 80 }}>
+      {/* Header */}
+      <div style={{ background: "#0f1117", borderBottom: "1px solid #1e2028", padding: "16px 20px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div>
+          <div style={{ fontSize: 11, color: "#6aff9e", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase" }}>Day {dayNum} of 180</div>
+          <div style={{ fontSize: 20, fontWeight: 800, color: "#fff", letterSpacing: "-0.02em" }}>BulkOS</div>
+        </div>
+        <div style={{ textAlign: "right" }}>
+          <div style={{ fontSize: 22, fontWeight: 800, color: netKcal >= 2800 ? "#6aff9e" : "#f87171" }}>{netKcal.toLocaleString()}</div>
+          <div style={{ fontSize: 11, color: "#555" }}>net kcal today</div>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div style={{ maxWidth: 800, margin: "0 auto", padding: "20px 16px" }}>
+        {tabs_content[tab]}
+      </div>
+
+      {/* Bottom nav */}
+      <div style={{
+        position: "fixed", bottom: 0, left: 0, right: 0,
+        background: "#0f1117", borderTop: "1px solid #1e2028",
+        display: "flex", justifyContent: "space-around", padding: "8px 4px 12px",
+        zIndex: 100,
+      }}>
+        {TABS.map(t => (
+          <button key={t.id} onClick={() => setTab(t.id)}
+            style={{
+              background: "none", border: "none", cursor: "pointer",
+              display: "flex", flexDirection: "column", alignItems: "center", gap: 3,
+              padding: "4px 8px",
+              opacity: tab === t.id ? 1 : 0.45,
+            }}>
+            <span style={{ fontSize: 18 }}>{t.icon}</span>
+            <span style={{ fontSize: 9, color: tab === t.id ? "#6aff9e" : "#888", fontWeight: 600, letterSpacing: "0.04em" }}>{t.label}</span>
+          </button>
+        ))}
+      </div>
+
+      {toast && <Toast msg={toast} onDone={() => setToast(null)} />}
+    </div>
+  );
+}
+
+// ─── DASHBOARD ───────────────────────────────────────────────────────────────
+
+function Dashboard({ dayData, save, foodTotals, totalBurnt, netKcal, dayNum, showToast }) {
+  const [stepsInput, setStepsInput] = useState(dayData.steps || "");
+
+  const saveSteps = async () => {
+    const s = parseInt(stepsInput) || 0;
+    await save({ ...dayData, steps: s });
+    showToast(`${s.toLocaleString()} steps saved!`);
+  };
+
+  const stepsKcal = Math.round((parseInt(stepsInput) || dayData.steps) * 0.04);
+  const progress = [
+    { label: "Calories", val: foodTotals.kcal, target: DAILY_TARGETS.kcal, color: "#6aff9e" },
+    { label: "Protein", val: foodTotals.p, target: DAILY_TARGETS.protein, color: "#63a0ff" },
+    { label: "Carbs", val: foodTotals.c, target: DAILY_TARGETS.carbs, color: "#ffb950" },
+    { label: "Fat", val: foodTotals.fat, target: DAILY_TARGETS.fat, color: "#f472b6" },
+  ];
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      {/* Macro rings */}
+      <div style={{ background: "#0f1117", border: "1px solid #1e2028", borderRadius: 16, padding: 20 }}>
+        <div style={{ fontSize: 12, color: "#6aff9e", fontWeight: 700, letterSpacing: "0.08em", marginBottom: 16, textTransform: "uppercase" }}>Today's Nutrition</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
+          {progress.map(m => <MacroRing key={m.label} value={m.val} target={m.target} color={m.color} label={m.label} />)}
+        </div>
+      </div>
+
+      {/* Stats row */}
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+        {[
+          { label: "Eaten", val: `${foodTotals.kcal}`, unit: "kcal", color: "#6aff9e" },
+          { label: "Burnt", val: `${totalBurnt}`, unit: "kcal", color: "#f87171" },
+          { label: "Net", val: `${netKcal}`, unit: "kcal", color: netKcal >= 2800 ? "#6aff9e" : "#f87171" },
+        ].map(s => (
+          <div key={s.label} style={{ background: "#0f1117", border: "1px solid #1e2028", borderRadius: 12, padding: "14px 12px", textAlign: "center" }}>
+            <div style={{ fontSize: 22, fontWeight: 800, color: s.color }}>{s.val}</div>
+            <div style={{ fontSize: 10, color: "#555", textTransform: "uppercase", letterSpacing: "0.06em" }}>{s.unit}</div>
+            <div style={{ fontSize: 11, color: "#666", marginTop: 2 }}>{s.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Steps */}
+      <div style={{ background: "#0f1117", border: "1px solid #1e2028", borderRadius: 16, padding: 20 }}>
+        <div style={{ fontSize: 12, color: "#6aff9e", fontWeight: 700, letterSpacing: "0.08em", marginBottom: 14, textTransform: "uppercase" }}>Steps Today</div>
+        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+          <input
+            type="number"
+            value={stepsInput}
+            onChange={e => setStepsInput(e.target.value)}
+            placeholder="Enter steps…"
+            style={{ flex: 1, background: "#1a1d26", border: "1px solid #2a2d38", borderRadius: 10, padding: "12px 14px", color: "#fff", fontSize: 15, outline: "none" }}
+          />
+          <button onClick={saveSteps} style={{ background: "#6aff9e", color: "#0a0e12", border: "none", borderRadius: 10, padding: "12px 18px", fontWeight: 700, cursor: "pointer", fontSize: 14 }}>Save</button>
+        </div>
+        <div style={{ marginTop: 10, display: "flex", justifyContent: "space-between", fontSize: 13 }}>
+          <span style={{ color: "#666" }}>Saved: <strong style={{ color: "#fff" }}>{dayData.steps.toLocaleString()} steps</strong></span>
+          <span style={{ color: "#ffb950" }}>≈ {Math.round(dayData.steps * 0.04)} kcal burnt</span>
+        </div>
+        {/* Progress bar */}
+        <div style={{ marginTop: 12 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#555", marginBottom: 5 }}>
+            <span>Steps goal: 8,000</span><span>{Math.min(100, Math.round(dayData.steps / 80))}%</span>
+          </div>
+          <div style={{ height: 6, background: "#1e2028", borderRadius: 3 }}>
+            <div style={{ height: 6, borderRadius: 3, background: "linear-gradient(90deg, #ffb950, #6aff9e)", width: `${Math.min(100, dayData.steps / 80)}%`, transition: "width 0.5s" }} />
+          </div>
+        </div>
+      </div>
+
+      {/* Bulking progress */}
+      <div style={{ background: "#0f1117", border: "1px solid #1e2028", borderRadius: 16, padding: 20 }}>
+        <div style={{ fontSize: 12, color: "#6aff9e", fontWeight: 700, letterSpacing: "0.08em", marginBottom: 12, textTransform: "uppercase" }}>6-Month Bulk Progress</div>
+        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
+          <span style={{ fontSize: 13, color: "#888" }}>Day {dayNum} of 180</span>
+          <span style={{ fontSize: 13, color: "#6aff9e", fontWeight: 600 }}>{Math.round(dayNum / 180 * 100)}% complete</span>
+        </div>
+        <div style={{ height: 8, background: "#1e2028", borderRadius: 4 }}>
+          <div style={{ height: 8, borderRadius: 4, background: "linear-gradient(90deg, #2563eb, #6aff9e)", width: `${Math.round(dayNum / 180 * 100)}%`, transition: "width 0.5s" }} />
+        </div>
+        <div style={{ marginTop: 12, display: "flex", justifyContent: "space-between", fontSize: 13 }}>
+          <span style={{ color: "#888" }}>Start: <strong style={{ color: "#fff" }}>62 kg</strong></span>
+          <span style={{ color: "#888" }}>Target: <strong style={{ color: "#6aff9e" }}>68–69 kg</strong></span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── MEAL PLAN ────────────────────────────────────────────────────────────────
+
+function MealPlanTab({ dayNum, plan }) {
+  const meals = [
+    { label: "Breakfast", time: "7–8 AM", data: plan.breakfast, color: "#6aff9e" },
+    { label: "Mid-morning", time: "10:30 AM", data: plan.midmorning, color: "#63a0ff" },
+    { label: "Lunch", time: "1–2 PM", data: plan.lunch, color: "#ffb950" },
+    { label: "Snack", time: "4:30 PM", data: plan.snack, color: "#f472b6" },
+    { label: "Dinner", time: "8–9 PM", data: plan.dinner, color: "#c084fc" },
+    { label: "Before bed", time: "10 PM", data: plan.bed, color: "#7dd3fc" },
+  ];
+  const total = meals.reduce((acc, m) => ({
+    kcal: acc.kcal + m.data.kcal, p: acc.p + m.data.p,
+    c: acc.c + m.data.c, f: acc.f + m.data.f
+  }), { kcal: 0, p: 0, c: 0, f: 0 });
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+        <div style={{ fontSize: 18, fontWeight: 800, color: "#fff" }}>Day {dayNum} Meal Plan <span style={{ fontSize: 12, color: "#555" }}>/ 180</span></div>
+        <div style={{ fontSize: 12, color: "#6aff9e" }}>{total.kcal} kcal total</div>
+      </div>
+      {meals.map(m => (
+        <div key={m.label} style={{ background: "#0f1117", border: "1px solid #1e2028", borderRadius: 14, padding: 16, display: "flex", gap: 14, alignItems: "flex-start" }}>
+          <div style={{ width: 4, borderRadius: 2, background: m.color, alignSelf: "stretch", minHeight: 40, flexShrink: 0 }} />
+          <div style={{ flex: 1 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 4 }}>
+              <div>
+                <span style={{ fontSize: 11, color: m.color, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em" }}>{m.label}</span>
+                <span style={{ fontSize: 11, color: "#444", marginLeft: 8 }}>{m.time}</span>
+              </div>
+              <span style={{ fontSize: 14, fontWeight: 700, color: "#fff" }}>{m.data.kcal} kcal</span>
+            </div>
+            <div style={{ fontSize: 14, color: "#ccc", marginBottom: 8 }}>{m.data.name}</div>
+            <div style={{ display: "flex", gap: 12, fontSize: 11, color: "#666" }}>
+              <span>P <strong style={{ color: "#63a0ff" }}>{m.data.p}g</strong></span>
+              <span>C <strong style={{ color: "#ffb950" }}>{m.data.c}g</strong></span>
+              <span>F <strong style={{ color: "#f472b6" }}>{m.data.f}g</strong></span>
+            </div>
+          </div>
+        </div>
+      ))}
+      <div style={{ background: "#1a1d26", border: "1px solid #2a2d38", borderRadius: 14, padding: 16 }}>
+        <div style={{ fontSize: 12, color: "#6aff9e", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10 }}>Daily Total</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8, textAlign: "center" }}>
+          {[
+            { l: "Calories", v: total.kcal, u: "kcal", c: "#6aff9e" },
+            { l: "Protein", v: total.p, u: "g", c: "#63a0ff" },
+            { l: "Carbs", v: total.c, u: "g", c: "#ffb950" },
+            { l: "Fat", v: total.f, u: "g", c: "#f472b6" },
+          ].map(x => (
+            <div key={x.l}>
+              <div style={{ fontSize: 20, fontWeight: 800, color: x.c }}>{x.v}<span style={{ fontSize: 11 }}>{x.u}</span></div>
+              <div style={{ fontSize: 11, color: "#555" }}>{x.l}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── FOOD LOG ────────────────────────────────────────────────────────────────
+
+function FoodLogTab({ dayData, save, foodTotals, showToast }) {
+  const [query, setQuery] = useState("");
+  const [qty, setQty] = useState("1");
+  const [match, setMatch] = useState(null);
+  const [customName, setCustomName] = useState("");
+  const [customKcal, setCustomKcal] = useState("");
+  const [customP, setCustomP] = useState("");
+  const [customC, setCustomC] = useState("");
+  const [customF, setCustomF] = useState("");
+  const [mode, setMode] = useState("search"); // search | custom
+
+  useEffect(() => {
+    const q = query.toLowerCase().trim();
+    if (!q) { setMatch(null); return; }
+    const key = Object.keys(COMMON_FOODS).find(k => k.includes(q) || q.includes(k));
+    setMatch(key ? { key, ...COMMON_FOODS[key] } : null);
+  }, [query]);
+
+  const addFood = async () => {
+    const q = parseFloat(qty) || 1;
+    let entry;
+    if (mode === "search" && match) {
+      entry = {
+        id: Date.now(),
+        name: `${match.key} (${q}× ${match.unit})`,
+        kcal: Math.round(match.kcal * q),
+        p: Math.round(match.p * q),
+        c: Math.round(match.c * q),
+        fat: Math.round(match.f * q),
+      };
+    } else if (mode === "custom" && customName) {
+      entry = {
+        id: Date.now(),
+        name: customName,
+        kcal: parseInt(customKcal) || 0,
+        p: parseInt(customP) || 0,
+        c: parseInt(customC) || 0,
+        fat: parseInt(customF) || 0,
+      };
+    } else return;
+    const updated = { ...dayData, foodLog: [...dayData.foodLog, entry] };
+    await save(updated);
+    setQuery(""); setQty("1"); setMatch(null);
+    setCustomName(""); setCustomKcal(""); setCustomP(""); setCustomC(""); setCustomF("");
+    showToast("Food added!");
+  };
+
+  const removeFood = async (id) => {
+    await save({ ...dayData, foodLog: dayData.foodLog.filter(f => f.id !== id) });
+  };
+
+  const inp = (placeholder, val, set, type = "text") => (
+    <input type={type} placeholder={placeholder} value={val} onChange={e => set(e.target.value)}
+      style={{ background: "#1a1d26", border: "1px solid #2a2d38", borderRadius: 10, padding: "10px 14px", color: "#fff", fontSize: 14, outline: "none", width: "100%" }} />
+  );
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div style={{ fontSize: 18, fontWeight: 800, color: "#fff" }}>Food Log</div>
+
+      {/* Mode toggle */}
+      <div style={{ display: "flex", background: "#0f1117", border: "1px solid #1e2028", borderRadius: 10, padding: 4 }}>
+        {["search", "custom"].map(m => (
+          <button key={m} onClick={() => setMode(m)} style={{
+            flex: 1, padding: "8px", borderRadius: 8, border: "none", cursor: "pointer",
+            background: mode === m ? "#6aff9e" : "transparent",
+            color: mode === m ? "#0a0e12" : "#666", fontWeight: 600, fontSize: 13, textTransform: "capitalize"
+          }}>{m === "search" ? "Search Food" : "Enter Manually"}</button>
+        ))}
+      </div>
+
+      {mode === "search" ? (
+        <div style={{ background: "#0f1117", border: "1px solid #1e2028", borderRadius: 14, padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
+          {inp("Search food (e.g. egg, rice, paneer)…", query, setQuery)}
+          {match && (
+            <div style={{ background: "#1a1d26", borderRadius: 10, padding: 12 }}>
+              <div style={{ fontWeight: 600, color: "#6aff9e", marginBottom: 4 }}>{match.key} <span style={{ color: "#555", fontSize: 12 }}>per {match.unit}</span></div>
+              <div style={{ fontSize: 12, color: "#888" }}>{match.kcal} kcal · P:{match.p}g · C:{match.c}g · F:{match.f}g</div>
+            </div>
+          )}
+          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+            {inp("Qty (servings)", qty, setQty, "number")}
+            <button onClick={addFood} style={{ background: "#6aff9e", color: "#0a0e12", border: "none", borderRadius: 10, padding: "10px 18px", fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>Add</button>
+          </div>
+        </div>
+      ) : (
+        <div style={{ background: "#0f1117", border: "1px solid #1e2028", borderRadius: 14, padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+          {inp("Food name", customName, setCustomName)}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            {inp("Calories (kcal)", customKcal, setCustomKcal, "number")}
+            {inp("Protein (g)", customP, setCustomP, "number")}
+            {inp("Carbs (g)", customC, setCustomC, "number")}
+            {inp("Fat (g)", customF, setCustomF, "number")}
+          </div>
+          <button onClick={addFood} style={{ background: "#6aff9e", color: "#0a0e12", border: "none", borderRadius: 10, padding: "11px", fontWeight: 700, cursor: "pointer" }}>Add Food</button>
+        </div>
+      )}
+
+      {/* Log list */}
+      {dayData.foodLog.length > 0 && (
+        <div style={{ background: "#0f1117", border: "1px solid #1e2028", borderRadius: 14, padding: 16 }}>
+          <div style={{ fontSize: 12, color: "#6aff9e", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 12 }}>Logged today</div>
+          {dayData.foodLog.map(f => (
+            <div key={f.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: "1px solid #1a1d26" }}>
+              <div>
+                <div style={{ fontSize: 13, color: "#e0e0e0", fontWeight: 500 }}>{f.name}</div>
+                <div style={{ fontSize: 11, color: "#555", marginTop: 2 }}>P:{f.p}g · C:{f.c}g · F:{f.fat}g</div>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <span style={{ fontSize: 14, fontWeight: 700, color: "#6aff9e" }}>{f.kcal}</span>
+                <button onClick={() => removeFood(f.id)} style={{ background: "#1a1d26", border: "none", color: "#f87171", cursor: "pointer", borderRadius: 6, padding: "4px 8px", fontSize: 12 }}>✕</button>
+              </div>
+            </div>
+          ))}
+          <div style={{ marginTop: 12, display: "flex", justifyContent: "space-between" }}>
+            <span style={{ fontSize: 13, color: "#888" }}>Total</span>
+            <span style={{ fontSize: 16, fontWeight: 800, color: "#6aff9e" }}>{foodTotals.kcal} kcal</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── FRIDGE CHEF ─────────────────────────────────────────────────────────────
+
+function FridgeChef({ showToast }) {
+  const [ingredients, setIngredients] = useState("");
+  const [result, setResult] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  const generate = async () => {
+    if (!ingredients.trim()) return;
+    setLoading(true);
+    setResult(null);
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-6",
+          max_tokens: 1000,
+          messages: [{
+            role: "user",
+            content: `I have these ingredients: ${ingredients}. I am a 6'1" guy doing a clean bulk (target 3250 kcal/day, 153g protein). Suggest 2 healthy high-protein meals I can make right now. For each meal give: name, ingredients used, rough calories, protein, carbs, fat, and 3-step cooking instructions. Keep it practical and Indian-friendly. Respond ONLY in this JSON format, no markdown:
+{"meals":[{"name":"","ingredients":[],"kcal":0,"protein":0,"carbs":0,"fat":0,"steps":["","",""]}]}`
+          }]
+        })
+      });
+      const data = await res.json();
+      const text = data.content.find(b => b.type === "text")?.text || "";
+      const clean = text.replace(/```json|```/g, "").trim();
+      const parsed = JSON.parse(clean);
+      setResult(parsed.meals);
+    } catch {
+      setResult([{ name: "Couldn't generate", ingredients: [], kcal: 0, protein: 0, carbs: 0, fat: 0, steps: ["Try again with different ingredients"] }]);
+    }
+    setLoading(false);
+  };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div style={{ fontSize: 18, fontWeight: 800, color: "#fff" }}>Fridge Chef 🧊</div>
+      <div style={{ fontSize: 13, color: "#666" }}>Enter what you have — get healthy high-protein meal ideas instantly.</div>
+
+      <div style={{ background: "#0f1117", border: "1px solid #1e2028", borderRadius: 14, padding: 16 }}>
+        <textarea
+          value={ingredients}
+          onChange={e => setIngredients(e.target.value)}
+          placeholder="e.g. eggs, paneer, spinach, tomatoes, onions, roti…"
+          rows={3}
+          style={{ width: "100%", background: "#1a1d26", border: "1px solid #2a2d38", borderRadius: 10, padding: "12px 14px", color: "#fff", fontSize: 14, outline: "none", resize: "none", fontFamily: "inherit" }}
+        />
+        <button onClick={generate} disabled={loading} style={{
+          marginTop: 12, width: "100%", background: loading ? "#1e2028" : "#6aff9e",
+          color: loading ? "#555" : "#0a0e12", border: "none", borderRadius: 10,
+          padding: "12px", fontWeight: 700, cursor: loading ? "default" : "pointer", fontSize: 15
+        }}>
+          {loading ? "Generating meals…" : "Generate Meal Ideas"}
+        </button>
+      </div>
+
+      {result && result.map((meal, i) => (
+        <div key={i} style={{ background: "#0f1117", border: "1px solid #1e2028", borderRadius: 14, padding: 18 }}>
+          <div style={{ fontSize: 16, fontWeight: 700, color: "#6aff9e", marginBottom: 8 }}>{meal.name}</div>
+          <div style={{ display: "flex", gap: 12, fontSize: 12, marginBottom: 12 }}>
+            <span style={{ background: "#1a1d26", padding: "3px 10px", borderRadius: 20, color: "#6aff9e" }}>{meal.kcal} kcal</span>
+            <span style={{ background: "#1a1d26", padding: "3px 10px", borderRadius: 20, color: "#63a0ff" }}>P: {meal.protein}g</span>
+            <span style={{ background: "#1a1d26", padding: "3px 10px", borderRadius: 20, color: "#ffb950" }}>C: {meal.carbs}g</span>
+            <span style={{ background: "#1a1d26", padding: "3px 10px", borderRadius: 20, color: "#f472b6" }}>F: {meal.fat}g</span>
+          </div>
+          {meal.ingredients.length > 0 && (
+            <div style={{ fontSize: 12, color: "#666", marginBottom: 10 }}>Uses: {meal.ingredients.join(", ")}</div>
+          )}
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {meal.steps.map((s, j) => (
+              <div key={j} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+                <span style={{ background: "#6aff9e", color: "#0a0e12", fontWeight: 700, fontSize: 11, width: 20, height: 20, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: 1 }}>{j + 1}</span>
+                <span style={{ fontSize: 13, color: "#ccc", lineHeight: 1.5 }}>{s}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ─── WORKOUT ─────────────────────────────────────────────────────────────────
+
+function WorkoutTab({ dayData, save, wDay, exercises, workoutKcal, showToast }) {
+  const [activeSection, setActiveSection] = useState("main");
+
+  const toggleEx = async (i) => {
+    const checked = { ...dayData.workout.checked, [i]: !dayData.workout.checked[i] };
+    await save({ ...dayData, workout: { ...dayData.workout, checked } });
+  };
+
+  const toggleAbs = async (i) => {
+    const absChecked = { ...dayData.workout.absChecked, [i]: !dayData.workout.absChecked[i] };
+    await save({ ...dayData, workout: { ...dayData.workout, absChecked } });
+  };
+
+  const setMode = async (mode) => {
+    await save({ ...dayData, workout: { ...dayData.workout, mode, checked: {}, absChecked: {} } });
+  };
+
+  const setDay = async (d) => {
+    await save({ ...dayData, workout: { ...dayData.workout, day: d, checked: {}, absChecked: {} } });
+    showToast(`Switched to ${WORKOUT_DAYS[d].day}`);
+  };
+
+  const doneCount = Object.values(dayData.workout.checked).filter(Boolean).length;
+  const absDoneCount = Object.values(dayData.workout.absChecked).filter(Boolean).length;
+  const totalExs = exercises.length + wDay.abs.length;
+  const totalDone = doneCount + absDoneCount;
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      {/* Day selector */}
+      <div style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 4 }}>
+        {WORKOUT_DAYS.map((d, i) => (
+          <button key={i} onClick={() => setDay(i)}
+            style={{
+              flexShrink: 0, padding: "6px 12px", borderRadius: 8,
+              border: `1.5px solid ${dayData.workout.day === i ? d.color : "#2a2d38"}`,
+              background: dayData.workout.day === i ? d.color + "20" : "transparent",
+              color: dayData.workout.day === i ? d.color : "#666",
+              cursor: "pointer", fontSize: 12, fontWeight: 600, whiteSpace: "nowrap"
+            }}>
+            {d.day.slice(0, 3)} · {d.focus.split(" ")[0]}
+          </button>
+        ))}
+      </div>
+
+      {/* Mode toggle */}
+      <div style={{ background: "#0f1117", border: "1px solid #1e2028", borderRadius: 10, padding: 4, display: "flex" }}>
+        {["gym", "home"].map(m => (
+          <button key={m} onClick={() => setMode(m)} style={{
+            flex: 1, padding: "8px", borderRadius: 8, border: "none", cursor: "pointer",
+            background: dayData.workout.mode === m ? wDay.color : "transparent",
+            color: dayData.workout.mode === m ? "#fff" : "#666",
+            fontWeight: 600, fontSize: 13, textTransform: "capitalize"
+          }}>{m === "gym" ? "🏋 Cult.fit Gym" : "🏠 Home"}</button>
+        ))}
+      </div>
+
+      {/* Progress */}
+      <div style={{ background: "#0f1117", border: "1px solid #1e2028", borderRadius: 14, padding: 16, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: "#fff" }}>{totalDone}<span style={{ fontSize: 14, color: "#555" }}>/{totalExs}</span></div>
+          <div style={{ fontSize: 12, color: "#888" }}>exercises done</div>
+        </div>
+        <div style={{ textAlign: "right" }}>
+          <div style={{ fontSize: 24, fontWeight: 800, color: "#f87171" }}>~{workoutKcal}</div>
+          <div style={{ fontSize: 12, color: "#888" }}>kcal burnt</div>
+        </div>
+      </div>
+
+      {/* Section tabs */}
+      <div style={{ display: "flex", background: "#0f1117", border: "1px solid #1e2028", borderRadius: 10, padding: 4 }}>
+        {[["main", "Main Workout"], ["abs", "Abs (30 min)"]].map(([id, label]) => (
+          <button key={id} onClick={() => setActiveSection(id)} style={{
+            flex: 1, padding: "8px", borderRadius: 8, border: "none", cursor: "pointer",
+            background: activeSection === id ? "#1e2028" : "transparent",
+            color: activeSection === id ? "#fff" : "#555",
+            fontWeight: 600, fontSize: 13
+          }}>{label}</button>
+        ))}
+      </div>
+
+      {/* Exercise list */}
+      <div style={{ background: "#0f1117", border: "1px solid #1e2028", borderRadius: 14, overflow: "hidden" }}>
+        {activeSection === "main" ? exercises.map((ex, i) => (
+          <div key={i} onClick={() => toggleEx(i)}
+            style={{
+              display: "flex", alignItems: "center", gap: 14, padding: "14px 16px",
+              borderBottom: i < exercises.length - 1 ? "1px solid #1a1d26" : "none",
+              cursor: "pointer", background: dayData.workout.checked[i] ? "#0d1f14" : "transparent",
+              transition: "background 0.15s"
+            }}>
+            <div style={{
+              width: 22, height: 22, borderRadius: 6, border: `2px solid ${dayData.workout.checked[i] ? "#6aff9e" : "#2a2d38"}`,
+              background: dayData.workout.checked[i] ? "#6aff9e" : "transparent",
+              display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 13
+            }}>{dayData.workout.checked[i] ? "✓" : ""}</div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 14, fontWeight: 500, color: dayData.workout.checked[i] ? "#6aff9e" : "#ccc", textDecoration: dayData.workout.checked[i] ? "line-through" : "none" }}>{ex.name}</div>
+              <div style={{ fontSize: 12, color: "#555", marginTop: 2 }}>{ex.sets} · rest {ex.rest}</div>
+            </div>
+            <span style={{ fontSize: 12, color: "#f87171", fontWeight: 600 }}>~{ex.kcal}</span>
+          </div>
+        )) : wDay.abs.map((ex, i) => (
+          <div key={i} onClick={() => toggleAbs(i)}
+            style={{
+              display: "flex", alignItems: "center", gap: 14, padding: "14px 16px",
+              borderBottom: i < wDay.abs.length - 1 ? "1px solid #1a1d26" : "none",
+              cursor: "pointer", background: dayData.workout.absChecked[i] ? "#0d1f14" : "transparent",
+              transition: "background 0.15s"
+            }}>
+            <div style={{
+              width: 22, height: 22, borderRadius: 6, border: `2px solid ${dayData.workout.absChecked[i] ? "#6aff9e" : "#2a2d38"}`,
+              background: dayData.workout.absChecked[i] ? "#6aff9e" : "transparent",
+              display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 13
+            }}>{dayData.workout.absChecked[i] ? "✓" : ""}</div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 14, fontWeight: 500, color: dayData.workout.absChecked[i] ? "#6aff9e" : "#ccc", textDecoration: dayData.workout.absChecked[i] ? "line-through" : "none" }}>{ex.name}</div>
+              <div style={{ fontSize: 12, color: "#555", marginTop: 2 }}>{ex.sets}</div>
+            </div>
+            <span style={{ fontSize: 12, color: "#f87171", fontWeight: 600 }}>~{ex.kcal}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── DAILY REPORT ─────────────────────────────────────────────────────────────
+
+function ReportTab({ dayData, foodTotals, totalBurnt, netKcal, workoutKcal, stepsKcal, checkedExs, checkedAbs, wDay }) {
+  const score = (() => {
+    let s = 0;
+    if (foodTotals.kcal >= 2800) s += 30;
+    else if (foodTotals.kcal >= 2000) s += 15;
+    if (foodTotals.p >= 130) s += 25;
+    else if (foodTotals.p >= 100) s += 12;
+    if (checkedExs.length >= 4) s += 25;
+    else if (checkedExs.length >= 2) s += 12;
+    if (dayData.steps >= 6000) s += 10;
+    else if (dayData.steps >= 3000) s += 5;
+    if (checkedAbs.length >= 3) s += 10;
+    return s;
+  })();
+
+  const grade = score >= 85 ? { g: "A+", c: "#6aff9e", msg: "Crushing it. Gainz incoming." }
+    : score >= 70 ? { g: "A", c: "#63a0ff", msg: "Solid day. Keep the streak going." }
+    : score >= 55 ? { g: "B", c: "#ffb950", msg: "Good effort. Push harder tomorrow." }
+    : score >= 40 ? { g: "C", c: "#f472b6", msg: "Decent. Don't miss the nutrition targets." }
+    : { g: "D", c: "#f87171", msg: "Light day. Eat more and move more." };
+
+  const CalBar = ({ label, val, target, color }) => {
+    const p = Math.min(100, Math.round(val / target * 100));
+    return (
+      <div style={{ marginBottom: 14 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 5 }}>
+          <span style={{ color: "#888" }}>{label}</span>
+          <span style={{ color: p >= 90 ? color : "#f87171", fontWeight: 600 }}>{val} / {target} {p >= 100 ? "✓" : ""}</span>
+        </div>
+        <div style={{ height: 6, background: "#1e2028", borderRadius: 3 }}>
+          <div style={{ height: 6, borderRadius: 3, background: color, width: `${p}%`, transition: "width 0.5s" }} />
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div style={{ fontSize: 18, fontWeight: 800, color: "#fff" }}>Today's Report</div>
+
+      {/* Grade card */}
+      <div style={{ background: "#0f1117", border: `1px solid ${grade.c}40`, borderRadius: 16, padding: 24, textAlign: "center" }}>
+        <div style={{ fontSize: 72, fontWeight: 900, color: grade.c, lineHeight: 1 }}>{grade.g}</div>
+        <div style={{ fontSize: 16, color: "#fff", fontWeight: 600, marginTop: 8 }}>{score}/100</div>
+        <div style={{ fontSize: 14, color: "#888", marginTop: 6 }}>{grade.msg}</div>
+      </div>
+
+      {/* Nutrition */}
+      <div style={{ background: "#0f1117", border: "1px solid #1e2028", borderRadius: 14, padding: 18 }}>
+        <div style={{ fontSize: 12, color: "#6aff9e", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 14 }}>Nutrition</div>
+        <CalBar label="Calories" val={foodTotals.kcal} target={DAILY_TARGETS.kcal} color="#6aff9e" />
+        <CalBar label="Protein" val={foodTotals.p} target={DAILY_TARGETS.protein} color="#63a0ff" />
+        <CalBar label="Carbs" val={foodTotals.c} target={DAILY_TARGETS.carbs} color="#ffb950" />
+        <CalBar label="Fat" val={foodTotals.fat} target={DAILY_TARGETS.fat} color="#f472b6" />
+      </div>
+
+      {/* Energy */}
+      <div style={{ background: "#0f1117", border: "1px solid #1e2028", borderRadius: 14, padding: 18 }}>
+        <div style={{ fontSize: 12, color: "#6aff9e", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 14 }}>Energy Balance</div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, textAlign: "center" }}>
+          {[
+            { l: "Eaten", v: foodTotals.kcal, c: "#6aff9e" },
+            { l: "Workout", v: workoutKcal, c: "#f87171" },
+            { l: "Steps", v: stepsKcal, c: "#ffb950" },
+          ].map(x => (
+            <div key={x.l} style={{ background: "#1a1d26", borderRadius: 10, padding: "12px 8px" }}>
+              <div style={{ fontSize: 20, fontWeight: 800, color: x.c }}>{x.v}</div>
+              <div style={{ fontSize: 11, color: "#555" }}>{x.l} kcal</div>
+            </div>
+          ))}
+        </div>
+        <div style={{ marginTop: 12, textAlign: "center" }}>
+          <span style={{ fontSize: 13, color: "#888" }}>Net calories: </span>
+          <span style={{ fontSize: 16, fontWeight: 800, color: netKcal >= 2800 ? "#6aff9e" : "#f87171" }}>{netKcal} kcal</span>
+          <span style={{ fontSize: 12, color: "#555", marginLeft: 6 }}>(target: 3,250)</span>
+        </div>
+      </div>
+
+      {/* Workout summary */}
+      <div style={{ background: "#0f1117", border: "1px solid #1e2028", borderRadius: 14, padding: 18 }}>
+        <div style={{ fontSize: 12, color: "#6aff9e", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 14 }}>Workout</div>
+        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
+          <span style={{ fontSize: 13, color: "#888" }}>Day: <strong style={{ color: "#fff" }}>{wDay.day} — {wDay.focus}</strong></span>
+          <span style={{ fontSize: 13, color: "#ffb950" }}>~{workoutKcal} kcal</span>
+        </div>
+        <div style={{ fontSize: 13, color: "#888", marginBottom: 6 }}>Main: <strong style={{ color: checkedExs.length > 0 ? "#6aff9e" : "#f87171" }}>{checkedExs.length} exercises done</strong></div>
+        <div style={{ fontSize: 13, color: "#888" }}>Abs: <strong style={{ color: checkedAbs.length > 0 ? "#6aff9e" : "#f87171" }}>{checkedAbs.length} exercises done</strong></div>
+      </div>
+
+      {/* Steps */}
+      <div style={{ background: "#0f1117", border: "1px solid #1e2028", borderRadius: 14, padding: 18 }}>
+        <div style={{ fontSize: 12, color: "#6aff9e", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10 }}>Steps</div>
+        <div style={{ display: "flex", justifyContent: "space-between" }}>
+          <span style={{ fontSize: 28, fontWeight: 800, color: "#fff" }}>{dayData.steps.toLocaleString()}</span>
+          <span style={{ fontSize: 14, color: "#ffb950", fontWeight: 600, alignSelf: "center" }}>~{stepsKcal} kcal</span>
+        </div>
+        <div style={{ fontSize: 12, color: "#555", marginTop: 4 }}>Goal: 8,000 steps · {dayData.steps >= 8000 ? "✅ Achieved!" : `${(8000 - dayData.steps).toLocaleString()} to go`}</div>
+      </div>
+
+      {/* Food logged */}
+      {dayData.foodLog.length > 0 && (
+        <div style={{ background: "#0f1117", border: "1px solid #1e2028", borderRadius: 14, padding: 18 }}>
+          <div style={{ fontSize: 12, color: "#6aff9e", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 12 }}>Foods Logged ({dayData.foodLog.length})</div>
+          {dayData.foodLog.map(f => (
+            <div key={f.id} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderBottom: "1px solid #1a1d26", fontSize: 13 }}>
+              <span style={{ color: "#ccc" }}>{f.name}</span>
+              <span style={{ color: "#6aff9e", fontWeight: 600 }}>{f.kcal} kcal</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
